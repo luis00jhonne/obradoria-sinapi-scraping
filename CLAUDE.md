@@ -18,6 +18,7 @@ Os `.xlsx` vão em `excels/` e **não são versionados**.
 pip install pandas requests openpyxl
 
 # token JWT obrigatório — os scripts leem de OBRADORIA_TOKEN
+# a conta precisa ter a flag de administrador (ver seção abaixo)
 export OBRADORIA_TOKEN=$(curl -s -X POST http://localhost:8891/api/auth/login \
   -H "Content-Type: application/json" \
   -d '{"email":"...","senha":"..."}' | jq -r .token)
@@ -32,6 +33,13 @@ python itens-composicao-scraping.py
 
 O backend precisa estar rodando e alcançável. Os cinco scripts usam
 `API_BASE = "http://localhost:8891"`, com a URL de produção comentada logo abaixo.
+
+**A conta usada para gerar `OBRADORIA_TOKEN` precisa ter `administrador = true`.**
+Os cinco endpoints `/lote` (`seguranca-backend/task_04`) passaram a exigir
+administrador — só a leitura de dados de referência continua aberta a qualquer
+autenticado. Token de usuário comum agora recebe 403 em vez de gravar. A conta
+administradora é criada por `UPDATE` deliberado (ver `../docs/cadastro-de-usuario.md`),
+nunca por cadastro comum.
 
 ## Scripts e correspondências
 
