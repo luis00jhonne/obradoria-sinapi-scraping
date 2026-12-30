@@ -54,8 +54,6 @@ registros (`abrir_log`, `processar` e a função que monta, que é a testada).
 - Lote de 500. O log ganha uma linha por registro **a cada lote aceito**, com `fsync`.
 - 401/403 abortam a carga; 429, 5xx e rede têm nova tentativa; outro 4xx vai para
   `erros_envio_*.csv` e a carga segue. Três lotes seguidos sem resposta abortam.
-- **A nova tentativa depende de a API atualizar a chave existente** (backend com a
-  `V19`). Contra um backend anterior, um timeout reenviado duplica.
 - Saída com código 1 se algo falhou; o `start.sh` para ali.
 - Linha descartada é contada e impressa; planilha sem registro válido é erro.
 

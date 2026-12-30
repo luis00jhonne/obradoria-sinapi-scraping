@@ -245,9 +245,6 @@ OBRADORIA_API_BASE=https://api.exemplo.com ./start.sh
 Host remoto só é aceito por `https`, e pede confirmação: o `start.sh` manda digitar o
 host; rodando um script à parte, exporte `OBRADORIA_CONFIRMAR_HOST` com o mesmo host.
 
-A API precisa ser a versão que atualiza preços e itens já existentes (backend com a
-`V19__unicidade_da_carga_sinapi.sql`). Em versões anteriores, repetir um envio duplica.
-
 Cada script monta seu endpoint a partir dela:
 
 | Script | Endpoint |
@@ -406,7 +403,7 @@ Para reenviar todos os dados, **delete os arquivos de log**:
 rm log_envio_*.csv
 ```
 
-⚠️ **Atenção:** a carga completa volta a rodar inteira (cerca de uma hora e meia para 10 meses). Numa API sem a `V19`, também duplica os dados.
+⚠️ **Atenção:** a carga completa volta a rodar inteira (cerca de uma hora e meia para 10 meses).
 
 ---
 
