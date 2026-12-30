@@ -54,3 +54,10 @@ erros_envio*.csv
 # OS
 .DS_Store
 Thumbs.db
+
+# Trava de execução dos scripts
+*.lock
+
+# Configuração local
+.env
+.claude/settings.local.json

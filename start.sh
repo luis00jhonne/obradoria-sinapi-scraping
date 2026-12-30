@@ -4,7 +4,9 @@
 set -euo pipefail
 
 BASE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-API_BASE="${API_BASE:-http://localhost:8891}"
+# O mesmo endereço vale para o login e para os scripts
+export OBRADORIA_API_BASE="${OBRADORIA_API_BASE:-${API_BASE:-http://localhost:8891}}"
+API_BASE="${OBRADORIA_API_BASE%/}"
 # Interpretador com as dependências (ex.: PYTHON=/caminho/do/venv/bin/python ./start.sh)
 PYTHON="${PYTHON:-python3}"
 
@@ -13,7 +15,7 @@ for cmd in "$PYTHON" curl jq; do
 done
 
 if ! "$PYTHON" -c "import pandas, requests, openpyxl" 2>/dev/null; then
-  echo "Erro: dependências ausentes. Rode: pip install pandas requests openpyxl, ou aponte PYTHON para um venv que as tenha." >&2
+  echo "Erro: dependências ausentes. Rode: pip install -r requirements.txt, ou aponte PYTHON para um venv que as tenha." >&2
   exit 1
 fi
 
@@ -21,6 +23,17 @@ if ! ls "$BASE_DIR"/excels/*.xlsx >/dev/null 2>&1; then
   echo "Erro: nenhuma planilha .xlsx em $BASE_DIR/excels/" >&2
   exit 1
 fi
+
+HOST="$("$PYTHON" -c 'import sys, urllib.parse; print(urllib.parse.urlparse(sys.argv[1]).hostname or "")' "$API_BASE")"
+case "$HOST" in
+  localhost|127.0.0.1|::1) ;;
+  *)
+    [[ "$API_BASE" == https://* ]] || { echo "Erro: host remoto só por https." >&2; exit 1; }
+    read -r -p "A carga vai para $HOST. Digite o host para confirmar: " CONFIRMACAO
+    [[ -n "$HOST" && "$CONFIRMACAO" == "$HOST" ]] || { echo "Cancelado." >&2; exit 1; }
+    export OBRADORIA_CONFIRMAR_HOST="$HOST"
+    ;;
+esac
 
 read -r -p "E-mail: " EMAIL
 read -r -s -p "Senha: " SENHA

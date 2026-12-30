@@ -173,6 +173,10 @@ Relacionamento entre composições e insumos, definindo quantidades utilizadas.
 ```
 obradoria-sinapi-scraping/
 ├── excels/                          # Planilhas SINAPI (baixar do Zenodo)
+├── start.sh                         # Faz o login e roda os cinco scripts na ordem
+├── comum.py                         # Destino, token, log, envio e código de saída
+├── planilha_composicao.py           # Leitura das abas CSD e CCD
+├── testes/                          # Testes (sem API nem planilha)
 ├── insumo-scraping.py               # Script para extrair insumos
 ├── composicao-scraping.py           # Script para extrair composições
 ├── preco-insumo-scraping.py         # Script para extrair preços de insumos
@@ -182,7 +186,7 @@ obradoria-sinapi-scraping/
 ├── log_envio_composicoes.csv        # Log de composições enviadas
 ├── log_envio_precos_insumos.csv     # Log de preços de insumos enviados
 ├── log_envio_precos_composicoes.csv # Log de preços de composições enviados
-├── log_envio_itens.csv              # Log de itens enviados
+├── log_envio_itens_composicoes.csv  # Log de itens enviados
 ├── erros_envio*.csv                 # Logs de erros (gerados automaticamente)
 └── README.md                        # Este arquivo
 ```
@@ -214,7 +218,7 @@ cd /caminho/para/projeto
 
 2. **Instale as dependências:**
 ```bash
-pip install pandas requests openpyxl
+pip install -r requirements.txt
 ```
 
 3. **Baixe o dataset SINAPI do Zenodo:**
@@ -231,39 +235,39 @@ mkdir -p excels
 
 ### Endpoints da API
 
-Edite os scripts para configurar os endpoints da sua API:
+O destino padrão é **`http://localhost:8891`**. Para outro ambiente, use a variável
+`OBRADORIA_API_BASE`, que vale para o login do `start.sh` e para os cinco scripts:
 
-Todos os scripts apontam para **`http://localhost:8891`**, definido na constante
-`API_BASE` no topo do arquivo. Para enviar a outro ambiente, troque essa linha —
-a URL de produção está logo abaixo, comentada:
-
-```python
-API_BASE = "http://localhost:8891"
-# Produção: API_BASE = "https://api.obradoria.com.br"
+```bash
+OBRADORIA_API_BASE=https://api.exemplo.com ./start.sh
 ```
+
+Host remoto só é aceito por `https`, e pede confirmação: o `start.sh` manda digitar o
+host; rodando um script à parte, exporte `OBRADORIA_CONFIRMAR_HOST` com o mesmo host.
 
 Cada script monta seu endpoint a partir dela:
 
 | Script | Endpoint |
 | ------ | -------- |
-| `insumo-scraping.py` | `{API_BASE}/api/insumos/lote` |
-| `composicao-scraping.py` | `{API_BASE}/api/composicoes/lote` |
-| `preco-insumo-scraping.py` | `{API_BASE}/api/preco-insumos/lote` |
-| `preco-composicao-scraping.py` | `{API_BASE}/api/preco-composicoes/lote` |
-| `itens-composicao-scraping.py` | `{API_BASE}/api/itens-composicoes/lote` |
+| `insumo-scraping.py` | `/api/insumos/lote` |
+| `composicao-scraping.py` | `/api/composicoes/lote` |
+| `preco-insumo-scraping.py` | `/api/preco-insumos/lote` |
+| `preco-composicao-scraping.py` | `/api/preco-composicoes/lote` |
+| `itens-composicao-scraping.py` | `/api/itens-composicoes/lote` |
 
 ### Autenticação
 
-A API exige **JWT** em todos os endpoints (exceto `/api/auth/login`). Os cinco
-scripts leem o token da variável de ambiente `OBRADORIA_TOKEN`:
+A API exige **JWT**, de uma **conta administradora**: conta comum recebe 403. O
+caminho normal é o `start.sh`, que pede e-mail e senha, faz o login e roda os cinco
+scripts na ordem, sem deixar a senha no histórico do terminal:
 
 ```bash
-export OBRADORIA_TOKEN=$(curl -s -X POST http://localhost:8891/api/auth/login \
-  -H "Content-Type: application/json" \
-  -d '{"email":"seu@email","senha":"..."}' | jq -r .token)
+./start.sh
+PYTHON=/caminho/do/venv/bin/python ./start.sh   # com as dependências num venv
 ```
 
-Sem a variável definida, o script avisa na saída e a API responde **401**.
+Para rodar um script à parte, exporte o token em `OBRADORIA_TOKEN`. Sem ele o script
+nem começa, e um 401 ou 403 no meio da carga interrompe tudo na hora.
 
 ⚠️ **Nunca coloque o token no código** — este repositório é público.
 
@@ -292,28 +296,18 @@ qualquer diretório.
 ```bash
 python insumo-scraping.py
 ```
-**Saída esperada:**
+**Saída esperada** (igual nos cinco scripts, com os totais de cada um):
 ```
 ======================================================================
-INICIANDO PROCESSAMENTO DE INSUMOS
+INICIANDO: INSUMOS
 ======================================================================
+🌐 Destino: http://localhost:8891/api/insumos/lote
 
-📁 Encontrados 12 arquivo(s)
-
-[1/12] 📄 Processando: SINAPI_Referência_2024_09.xlsx
-  📦 Total: 8542 | Já enviados: 0 | A enviar: 8542
-    ✓ Lote 1/18: 500 enviados
-    ✓ Lote 2/18: 500 enviados
+[1/10] 📄 SINAPI_Referência_2026_09.xlsx
+  📦 Total: 4878 | A enviar: 4878
+    ✓ Lote 1/10: 500 enviados
     ...
-  ✓ Arquivo concluído: 8542 sucessos, 0 falhas
-
-======================================================================
-RESUMO FINAL
-======================================================================
-✓ Total enviado com sucesso: 102504
-✗ Total com falha: 0
-📊 Total processado: 102504
-======================================================================
+  Concluído: 4878 enviados, 0 falhas
 ```
 
 ---
@@ -322,61 +316,12 @@ RESUMO FINAL
 ```bash
 python composicao-scraping.py
 ```
-**Saída esperada:**
-```
-============================================================
-INICIANDO PROCESSAMENTO DE COMPOSIÇÕES
-============================================================
-
-📁 Encontrados 12 arquivo(s)
-
-[1/12] 📄 Processando: SINAPI_Referência_2024_09.xlsx
-  📊 Total: 6234 | Já enviados: 0 | A enviar: 6234
-  ✓ Lote 1/13: 500 enviados
-  ✓ Lote 2/13: 500 enviados
-  ...
-  ✓ Concluído: 6234 sucessos, 0 falhas
-
-============================================================
-RESUMO FINAL
-============================================================
-✓ Total enviado com sucesso: 74808
-✗ Total com falha: 0
-📊 Total processado: 74808
-============================================================
-```
 
 ---
 
 #### 3. Extrair Preços de Insumos
 ```bash
 python preco-insumo-scraping.py
-```
-**Saída esperada:**
-```
-======================================================================
-INICIANDO PROCESSAMENTO DE PREÇOS DE INSUMOS
-======================================================================
-
-📁 Encontrados 12 arquivo(s)
-
-[1/12] 📄 Processando: SINAPI_Referência_2024_09.xlsx
-  📅 Mês: 09/2024 | Data: 2024-10-09
-  📊 ISD: 8542 linhas | UFs: AC, AL, AM, AP, BA, CE, DF, ES, ...
-  📊 ICD: 8542 linhas
-  💰 Total: 230634 | Já enviados: 0 | A enviar: 230634
-    ✓ Lote 1/462: 500 enviados
-    ✓ Lote 2/462: 500 enviados
-    ...
-  ✓ Arquivo concluído: 230634 sucessos, 0 falhas
-
-======================================================================
-RESUMO FINAL
-======================================================================
-✓ Total enviado com sucesso: 2767608
-✗ Total com falha: 0
-📊 Total processado: 2767608
-======================================================================
 ```
 
 ---
@@ -385,64 +330,12 @@ RESUMO FINAL
 ```bash
 python preco-composicao-scraping.py
 ```
-**Saída esperada:**
-```
-======================================================================
-INICIANDO PROCESSAMENTO DE PREÇOS DE COMPOSIÇÕES
-======================================================================
-
-📁 Encontrados 12 arquivo(s)
-
-[1/12] 📄 Processando: SINAPI_Referência_2024_09.xlsx
-  📅 Mês: 09/2024 | Data: 2024-10-09
-  📊 CSD: 6234 linhas | UFs: AC, AL, AM, AP, BA, CE, DF, ES, ...
-  📊 CCD: 6234 linhas
-  💰 Total: 168552 | Já enviados: 0 | A enviar: 168552
-    ✓ Lote 1/338: 500 enviados
-    ✓ Lote 2/338: 500 enviados
-    ...
-  ✓ Arquivo concluído: 168552 sucessos, 0 falhas
-
-======================================================================
-RESUMO FINAL
-======================================================================
-✓ Total enviado com sucesso: 2022624
-✗ Total com falha: 0
-📊 Total processado: 2022624
-======================================================================
-```
 
 ---
 
 #### 5. Extrair Itens de Composição
 ```bash
 python itens-composicao-scraping.py
-```
-**Saída esperada:**
-```
-======================================================================
-INICIANDO PROCESSAMENTO DE ITENS DE COMPOSIÇÃO
-======================================================================
-
-📁 Encontrados 12 arquivo(s)
-
-[1/12] 📄 Processando: SINAPI_Referência_2024_09.xlsx
-  📊 Total de linhas: 52341
-  📊 Composições únicas: 6234
-  📊 Itens extraídos: 45678
-  💰 Total: 45678 | Já enviados: 0 | A enviar: 45678
-    ✓ Lote 1/92: 500 enviados
-    ✓ Lote 2/92: 500 enviados
-    ...
-  ✓ Arquivo concluído: 45678 sucessos, 0 falhas
-
-======================================================================
-RESUMO FINAL
-======================================================================
-✓ Total enviado com sucesso: 548136
-✗ Total com falha: 0
-📊 Total processado: 548136
-======================================================================
 ```
 
 ---
@@ -468,6 +361,14 @@ Cada script mantém um **arquivo de log CSV** para registrar os dados já enviad
 - ✅ Reenvio desnecessário em caso de interrupção
 - ✅ Processamento incremental de novos arquivos
 
+O log é gravado **a cada lote aceito**. Interrompeu no meio, é só rodar de novo: a
+carga continua do lote seguinte. Se um lote chegar duas vezes, a API atualiza o
+registro que já existe em vez de duplicar.
+
+Erro passageiro (429, 5xx, queda de rede) é tentado de novo; três lotes seguidos sem
+resposta interrompem a carga. O script sai com código 1 se qualquer registro falhar,
+e o `start.sh` para ali, porque a ordem importa.
+
 ### Arquivos de Log
 
 | Script | Arquivo de Log | Chave Única |
@@ -476,7 +377,7 @@ Cada script mantém um **arquivo de log CSV** para registrar os dados já enviad
 | `composicao-scraping.py` | `log_envio_composicoes.csv` | `codigo` |
 | `preco-insumo-scraping.py` | `log_envio_precos_insumos.csv` | `codigo\|uf\|mes_ref` |
 | `preco-composicao-scraping.py` | `log_envio_precos_composicoes.csv` | `codigo\|uf\|mes_ref` |
-| `itens-composicao-scraping.py` | `log_envio_itens.csv` | `cod_comp\|tipo\|cod_item` |
+| `itens-composicao-scraping.py` | `log_envio_itens_composicoes.csv` | `cod_comp\|tipo\|cod_item` |
 
 ### Estrutura dos Logs
 
@@ -502,7 +403,7 @@ Para reenviar todos os dados, **delete os arquivos de log**:
 rm log_envio_*.csv
 ```
 
-⚠️ **Atenção:** Isso causará duplicação de dados se a API não tiver validação de chave única!
+⚠️ **Atenção:** a carga completa volta a rodar inteira (cerca de uma hora e meia para 10 meses).
 
 ---
 
@@ -556,13 +457,13 @@ erros_envio_insumos.csv
 erros_envio_composicoes.csv
 erros_envio_precos_insumos.csv
 erros_envio_precos_composicoes.csv
-erros_envio_itens.csv
+erros_envio_itens_composicoes.csv
 ```
 
 ### Estrutura dos Arquivos de Erro
 
 ```csv
-codigos,erro,data
+chaves,erro,data
 "88261,88262,88263",HTTP 500: Internal Server Error,2025-01-10 14:35:45
 ```
 
@@ -571,9 +472,10 @@ codigos,erro,data
 | Erro | Causa | Solução |
 |------|-------|---------|
 | `Connection refused` | API não está rodando | Inicie a API na porta 8891 |
-| `HTTP 400` | Dados inválidos/incompletos | Verifique formato dos dados |
+| `HTTP 400` | Dado inválido, ou código sem cadastro (a mensagem diz qual) | Rode os scripts na ordem |
+| `HTTP 401` / `403` | Token expirado / conta não administradora; a carga para | Entre de novo com a conta certa |
 | `HTTP 500` | Erro interno da API | Verifique logs da API |
-| `Timeout` | Lote muito grande ou API lenta | Reduza `batch_size` |
+| `Timeout` | Lote muito grande ou API lenta | Reduza `TAMANHO_LOTE` em `comum.py` |
 
 ### Reprocessar Erros
 
@@ -607,7 +509,7 @@ cat erros_envio_*.csv
 **Solução:**
 1. Verifique se os arquivos estão no diretório `excels/`
 2. Confirme que são arquivos `.xlsx` (não `.xls`)
-3. Ajuste `EXCEL_PATH` nos scripts se necessário
+3. Ajuste `EXCEL_PATH` em `comum.py` se necessário
 
 ---
 
@@ -631,7 +533,7 @@ cat erros_envio_*.csv
 ### Problema: "Lentidão ao processar"
 
 **Solução:**
-1. Reduza `batch_size` de 500 para 100-200
+1. Reduza `TAMANHO_LOTE` em `comum.py`
 2. Aumente timeout da API
 3. Processe arquivos individualmente
 
