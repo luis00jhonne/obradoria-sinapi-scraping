@@ -173,6 +173,10 @@ Relacionamento entre composições e insumos, definindo quantidades utilizadas.
 ```
 obradoria-sinapi-scraping/
 ├── excels/                          # Planilhas SINAPI (baixar do Zenodo)
+├── start.sh                         # Faz o login e roda os cinco scripts na ordem
+├── comum.py                         # Destino, token, log, envio e código de saída
+├── planilha_composicao.py           # Leitura das abas CSD e CCD
+├── testes/                          # Testes (sem API nem planilha)
 ├── insumo-scraping.py               # Script para extrair insumos
 ├── composicao-scraping.py           # Script para extrair composições
 ├── preco-insumo-scraping.py         # Script para extrair preços de insumos
@@ -182,7 +186,7 @@ obradoria-sinapi-scraping/
 ├── log_envio_composicoes.csv        # Log de composições enviadas
 ├── log_envio_precos_insumos.csv     # Log de preços de insumos enviados
 ├── log_envio_precos_composicoes.csv # Log de preços de composições enviados
-├── log_envio_itens.csv              # Log de itens enviados
+├── log_envio_itens_composicoes.csv  # Log de itens enviados
 ├── erros_envio*.csv                 # Logs de erros (gerados automaticamente)
 └── README.md                        # Este arquivo
 ```
@@ -214,7 +218,7 @@ cd /caminho/para/projeto
 
 2. **Instale as dependências:**
 ```bash
-pip install pandas requests openpyxl
+pip install -r requirements.txt
 ```
 
 3. **Baixe o dataset SINAPI do Zenodo:**
@@ -231,39 +235,42 @@ mkdir -p excels
 
 ### Endpoints da API
 
-Edite os scripts para configurar os endpoints da sua API:
+O destino padrão é **`http://localhost:8891`**. Para outro ambiente, use a variável
+`OBRADORIA_API_BASE`, que vale para o login do `start.sh` e para os cinco scripts:
 
-Todos os scripts apontam para **`http://localhost:8891`**, definido na constante
-`API_BASE` no topo do arquivo. Para enviar a outro ambiente, troque essa linha —
-a URL de produção está logo abaixo, comentada:
-
-```python
-API_BASE = "http://localhost:8891"
-# Produção: API_BASE = "https://api.obradoria.com.br"
+```bash
+OBRADORIA_API_BASE=https://api.exemplo.com ./start.sh
 ```
+
+Host remoto só é aceito por `https`, e pede confirmação: o `start.sh` manda digitar o
+host; rodando um script à parte, exporte `OBRADORIA_CONFIRMAR_HOST` com o mesmo host.
+
+A API precisa ser a versão que atualiza preços e itens já existentes (backend com a
+`V19__unicidade_da_carga_sinapi.sql`). Em versões anteriores, repetir um envio duplica.
 
 Cada script monta seu endpoint a partir dela:
 
 | Script | Endpoint |
 | ------ | -------- |
-| `insumo-scraping.py` | `{API_BASE}/api/insumos/lote` |
-| `composicao-scraping.py` | `{API_BASE}/api/composicoes/lote` |
-| `preco-insumo-scraping.py` | `{API_BASE}/api/preco-insumos/lote` |
-| `preco-composicao-scraping.py` | `{API_BASE}/api/preco-composicoes/lote` |
-| `itens-composicao-scraping.py` | `{API_BASE}/api/itens-composicoes/lote` |
+| `insumo-scraping.py` | `/api/insumos/lote` |
+| `composicao-scraping.py` | `/api/composicoes/lote` |
+| `preco-insumo-scraping.py` | `/api/preco-insumos/lote` |
+| `preco-composicao-scraping.py` | `/api/preco-composicoes/lote` |
+| `itens-composicao-scraping.py` | `/api/itens-composicoes/lote` |
 
 ### Autenticação
 
-A API exige **JWT** em todos os endpoints (exceto `/api/auth/login`). Os cinco
-scripts leem o token da variável de ambiente `OBRADORIA_TOKEN`:
+A API exige **JWT**, de uma **conta administradora**: conta comum recebe 403. O
+caminho normal é o `start.sh`, que pede e-mail e senha, faz o login e roda os cinco
+scripts na ordem, sem deixar a senha no histórico do terminal:
 
 ```bash
-export OBRADORIA_TOKEN=$(curl -s -X POST http://localhost:8891/api/auth/login \
-  -H "Content-Type: application/json" \
-  -d '{"email":"seu@email","senha":"..."}' | jq -r .token)
+./start.sh
+PYTHON=/caminho/do/venv/bin/python ./start.sh   # com as dependências num venv
 ```
 
-Sem a variável definida, o script avisa na saída e a API responde **401**.
+Para rodar um script à parte, exporte o token em `OBRADORIA_TOKEN`. Sem ele o script
+nem começa, e um 401 ou 403 no meio da carga interrompe tudo na hora.
 
 ⚠️ **Nunca coloque o token no código** — este repositório é público.
 
@@ -468,6 +475,14 @@ Cada script mantém um **arquivo de log CSV** para registrar os dados já enviad
 - ✅ Reenvio desnecessário em caso de interrupção
 - ✅ Processamento incremental de novos arquivos
 
+O log é gravado **a cada lote aceito**. Interrompeu no meio, é só rodar de novo: a
+carga continua do lote seguinte. Se um lote chegar duas vezes, a API atualiza o
+registro que já existe em vez de duplicar.
+
+Erro passageiro (429, 5xx, queda de rede) é tentado de novo; três lotes seguidos sem
+resposta interrompem a carga. O script sai com código 1 se qualquer registro falhar,
+e o `start.sh` para ali, porque a ordem importa.
+
 ### Arquivos de Log
 
 | Script | Arquivo de Log | Chave Única |
@@ -476,7 +491,7 @@ Cada script mantém um **arquivo de log CSV** para registrar os dados já enviad
 | `composicao-scraping.py` | `log_envio_composicoes.csv` | `codigo` |
 | `preco-insumo-scraping.py` | `log_envio_precos_insumos.csv` | `codigo\|uf\|mes_ref` |
 | `preco-composicao-scraping.py` | `log_envio_precos_composicoes.csv` | `codigo\|uf\|mes_ref` |
-| `itens-composicao-scraping.py` | `log_envio_itens.csv` | `cod_comp\|tipo\|cod_item` |
+| `itens-composicao-scraping.py` | `log_envio_itens_composicoes.csv` | `cod_comp\|tipo\|cod_item` |
 
 ### Estrutura dos Logs
 

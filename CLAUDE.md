@@ -15,24 +15,15 @@ Os `.xlsx` vão em `excels/` e **não são versionados**.
 ## Comandos
 
 ```bash
-pip install pandas requests openpyxl
-
-# token JWT obrigatório — os scripts leem de OBRADORIA_TOKEN
-# a conta precisa ter a flag de administrador (ver seção abaixo)
-export OBRADORIA_TOKEN=$(curl -s -X POST http://localhost:8891/api/auth/login \
-  -H "Content-Type: application/json" \
-  -d '{"email":"...","senha":"..."}' | jq -r .token)
-
-# ordem obrigatória — respeita a integridade referencial
-python insumo-scraping.py
-python composicao-scraping.py
-python preco-insumo-scraping.py
-python preco-composicao-scraping.py
-python itens-composicao-scraping.py
+pip install -r requirements.txt
+./start.sh                                # login e os cinco scripts, na ordem
+python -m unittest discover -s testes     # testes, sem API nem planilha
 ```
 
-O backend precisa estar rodando e alcançável. Os cinco scripts usam
-`API_BASE = "http://localhost:8891"`, com a URL de produção comentada logo abaixo.
+A ordem (insumo → composição → preços → itens) respeita a integridade referencial: a
+API recusa com 400 o lote que cita código sem cadastro. O destino é
+`OBRADORIA_API_BASE` (padrão `http://localhost:8891`); host remoto exige `https` e
+`OBRADORIA_CONFIRMAR_HOST`, que o `start.sh` preenche depois de perguntar.
 
 **A conta usada para gerar `OBRADORIA_TOKEN` precisa ter `administrador = true`.**
 Os cinco endpoints `/lote` (`seguranca-backend/task_04`) passaram a exigir
@@ -49,22 +40,24 @@ nunca por cadastro comum.
 | `composicao-scraping.py` | CSD | `/api/composicoes/lote` | `log_envio_composicoes.csv` |
 | `preco-insumo-scraping.py` | ISD + ICD | `/api/preco-insumos/lote` | `log_envio_precos_insumos.csv` |
 | `preco-composicao-scraping.py` | CSD + CCD | `/api/preco-composicoes/lote` | `log_envio_precos_composicoes.csv` |
-| `itens-composicao-scraping.py` | Analítico | `/api/itens-composicao/lote` | `log_envio_itens.csv` |
+| `itens-composicao-scraping.py` | Analítico | `/api/itens-composicoes/lote` | `log_envio_itens_composicoes.csv` |
 
 ISD/CSD = sem desoneração; ICD/CCD = com desoneração (nem toda planilha tem).
 
 ## Convenções dos scripts
 
-Todos seguem a mesma forma; ao editar um, mantenha o padrão dos demais:
+O que é igual nos cinco mora em `comum.py`; cada script só lê a sua aba e monta os
+registros (`abrir_log`, `processar` e a função que monta, que é a testada).
 
-- Constantes de configuração no topo (`API_BASE`, `EXCEL_PATH`, `*_API_LOTE`, `batch_size=500`).
-- Token JWT sempre de `os.getenv("OBRADORIA_TOKEN")` — **nunca literal no código**,
-  o repositório é público. Não imprima `AUTH_HEADERS` em log.
-- Toda requisição envia `headers=AUTH_HEADERS`.
-- Lote de 500 registros por requisição.
-- Log CSV consultado **antes** do envio, gravado **depois** do sucesso.
-- Falhas vão para `erros_envio_*.csv` e **não** entram no log — reexecutar reprocessa.
-- Saída no terminal com progresso por arquivo e resumo final.
+- Token sempre de `OBRADORIA_TOKEN`, **nunca literal no código**: o repositório é
+  público. Não imprima os cabeçalhos da requisição.
+- Lote de 500. O log ganha uma linha por registro **a cada lote aceito**, com `fsync`.
+- 401/403 abortam a carga; 429, 5xx e rede têm nova tentativa; outro 4xx vai para
+  `erros_envio_*.csv` e a carga segue. Três lotes seguidos sem resposta abortam.
+- **A nova tentativa depende de a API atualizar a chave existente** (backend com a
+  `V19`). Contra um backend anterior, um timeout reenviado duplica.
+- Saída com código 1 se algo falhou; o `start.sh` para ali.
+- Linha descartada é contada e impressa; planilha sem registro válido é erro.
 
 ## Armadilhas
 
@@ -76,10 +69,13 @@ Todos seguem a mesma forma; ao editar um, mantenha o padrão dos demais:
   valor. Os scripts extraem o número por regex — preserve isso.
 - **Uma coluna por UF** nas planilhas de preço: cada linha vira até 27 registros.
   Preços nulos ou zerados são descartados de propósito.
-- **Apagar os `log_envio_*.csv` reenvia tudo** e duplica dados se a API não tiver
-  chave única. Nunca faça isso sem confirmar com o usuário.
-- **Volume alto**: preços de insumos passam de 2,7 milhões de registros. Mudança
-  no `batch_size` ou no timeout tem efeito grande no tempo total.
+- **Apagar os `log_envio_*.csv` reenvia tudo.** Não duplica mais, mas leva horas:
+  confirme com o usuário antes.
+- **Volume alto**: 10 meses são cerca de 970 mil preços de insumos e 2,8 milhões de
+  composições. Mudança no lote ou no timeout pesa no tempo total.
+- **Insumo e item têm log sem mês**: só o que ainda não foi enviado sobe, e os meses
+  vão do mais novo ao mais antigo. Coeficiente que muda num mês novo **não** é
+  atualizado enquanto o item estiver no log.
 
 ## Contexto acadêmico
 
