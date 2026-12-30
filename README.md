@@ -299,28 +299,18 @@ qualquer diretório.
 ```bash
 python insumo-scraping.py
 ```
-**Saída esperada:**
+**Saída esperada** (igual nos cinco scripts, com os totais de cada um):
 ```
 ======================================================================
-INICIANDO PROCESSAMENTO DE INSUMOS
+INICIANDO: INSUMOS
 ======================================================================
+🌐 Destino: http://localhost:8891/api/insumos/lote
 
-📁 Encontrados 12 arquivo(s)
-
-[1/12] 📄 Processando: SINAPI_Referência_2024_09.xlsx
-  📦 Total: 8542 | Já enviados: 0 | A enviar: 8542
-    ✓ Lote 1/18: 500 enviados
-    ✓ Lote 2/18: 500 enviados
+[1/10] 📄 SINAPI_Referência_2026_09.xlsx
+  📦 Total: 4878 | A enviar: 4878
+    ✓ Lote 1/10: 500 enviados
     ...
-  ✓ Arquivo concluído: 8542 sucessos, 0 falhas
-
-======================================================================
-RESUMO FINAL
-======================================================================
-✓ Total enviado com sucesso: 102504
-✗ Total com falha: 0
-📊 Total processado: 102504
-======================================================================
+  Concluído: 4878 enviados, 0 falhas
 ```
 
 ---
@@ -329,61 +319,12 @@ RESUMO FINAL
 ```bash
 python composicao-scraping.py
 ```
-**Saída esperada:**
-```
-============================================================
-INICIANDO PROCESSAMENTO DE COMPOSIÇÕES
-============================================================
-
-📁 Encontrados 12 arquivo(s)
-
-[1/12] 📄 Processando: SINAPI_Referência_2024_09.xlsx
-  📊 Total: 6234 | Já enviados: 0 | A enviar: 6234
-  ✓ Lote 1/13: 500 enviados
-  ✓ Lote 2/13: 500 enviados
-  ...
-  ✓ Concluído: 6234 sucessos, 0 falhas
-
-============================================================
-RESUMO FINAL
-============================================================
-✓ Total enviado com sucesso: 74808
-✗ Total com falha: 0
-📊 Total processado: 74808
-============================================================
-```
 
 ---
 
 #### 3. Extrair Preços de Insumos
 ```bash
 python preco-insumo-scraping.py
-```
-**Saída esperada:**
-```
-======================================================================
-INICIANDO PROCESSAMENTO DE PREÇOS DE INSUMOS
-======================================================================
-
-📁 Encontrados 12 arquivo(s)
-
-[1/12] 📄 Processando: SINAPI_Referência_2024_09.xlsx
-  📅 Mês: 09/2024 | Data: 2024-10-09
-  📊 ISD: 8542 linhas | UFs: AC, AL, AM, AP, BA, CE, DF, ES, ...
-  📊 ICD: 8542 linhas
-  💰 Total: 230634 | Já enviados: 0 | A enviar: 230634
-    ✓ Lote 1/462: 500 enviados
-    ✓ Lote 2/462: 500 enviados
-    ...
-  ✓ Arquivo concluído: 230634 sucessos, 0 falhas
-
-======================================================================
-RESUMO FINAL
-======================================================================
-✓ Total enviado com sucesso: 2767608
-✗ Total com falha: 0
-📊 Total processado: 2767608
-======================================================================
 ```
 
 ---
@@ -392,64 +333,12 @@ RESUMO FINAL
 ```bash
 python preco-composicao-scraping.py
 ```
-**Saída esperada:**
-```
-======================================================================
-INICIANDO PROCESSAMENTO DE PREÇOS DE COMPOSIÇÕES
-======================================================================
-
-📁 Encontrados 12 arquivo(s)
-
-[1/12] 📄 Processando: SINAPI_Referência_2024_09.xlsx
-  📅 Mês: 09/2024 | Data: 2024-10-09
-  📊 CSD: 6234 linhas | UFs: AC, AL, AM, AP, BA, CE, DF, ES, ...
-  📊 CCD: 6234 linhas
-  💰 Total: 168552 | Já enviados: 0 | A enviar: 168552
-    ✓ Lote 1/338: 500 enviados
-    ✓ Lote 2/338: 500 enviados
-    ...
-  ✓ Arquivo concluído: 168552 sucessos, 0 falhas
-
-======================================================================
-RESUMO FINAL
-======================================================================
-✓ Total enviado com sucesso: 2022624
-✗ Total com falha: 0
-📊 Total processado: 2022624
-======================================================================
-```
 
 ---
 
 #### 5. Extrair Itens de Composição
 ```bash
 python itens-composicao-scraping.py
-```
-**Saída esperada:**
-```
-======================================================================
-INICIANDO PROCESSAMENTO DE ITENS DE COMPOSIÇÃO
-======================================================================
-
-📁 Encontrados 12 arquivo(s)
-
-[1/12] 📄 Processando: SINAPI_Referência_2024_09.xlsx
-  📊 Total de linhas: 52341
-  📊 Composições únicas: 6234
-  📊 Itens extraídos: 45678
-  💰 Total: 45678 | Já enviados: 0 | A enviar: 45678
-    ✓ Lote 1/92: 500 enviados
-    ✓ Lote 2/92: 500 enviados
-    ...
-  ✓ Arquivo concluído: 45678 sucessos, 0 falhas
-
-======================================================================
-RESUMO FINAL
-======================================================================
-✓ Total enviado com sucesso: 548136
-✗ Total com falha: 0
-📊 Total processado: 548136
-======================================================================
 ```
 
 ---
@@ -517,7 +406,7 @@ Para reenviar todos os dados, **delete os arquivos de log**:
 rm log_envio_*.csv
 ```
 
-⚠️ **Atenção:** Isso causará duplicação de dados se a API não tiver validação de chave única!
+⚠️ **Atenção:** a carga completa volta a rodar inteira (cerca de uma hora e meia para 10 meses). Numa API sem a `V19`, também duplica os dados.
 
 ---
 
@@ -571,13 +460,13 @@ erros_envio_insumos.csv
 erros_envio_composicoes.csv
 erros_envio_precos_insumos.csv
 erros_envio_precos_composicoes.csv
-erros_envio_itens.csv
+erros_envio_itens_composicoes.csv
 ```
 
 ### Estrutura dos Arquivos de Erro
 
 ```csv
-codigos,erro,data
+chaves,erro,data
 "88261,88262,88263",HTTP 500: Internal Server Error,2025-01-10 14:35:45
 ```
 
@@ -586,9 +475,10 @@ codigos,erro,data
 | Erro | Causa | Solução |
 |------|-------|---------|
 | `Connection refused` | API não está rodando | Inicie a API na porta 8891 |
-| `HTTP 400` | Dados inválidos/incompletos | Verifique formato dos dados |
+| `HTTP 400` | Dado inválido, ou código sem cadastro (a mensagem diz qual) | Rode os scripts na ordem |
+| `HTTP 401` / `403` | Token expirado / conta não administradora; a carga para | Entre de novo com a conta certa |
 | `HTTP 500` | Erro interno da API | Verifique logs da API |
-| `Timeout` | Lote muito grande ou API lenta | Reduza `batch_size` |
+| `Timeout` | Lote muito grande ou API lenta | Reduza `TAMANHO_LOTE` em `comum.py` |
 
 ### Reprocessar Erros
 
@@ -622,7 +512,7 @@ cat erros_envio_*.csv
 **Solução:**
 1. Verifique se os arquivos estão no diretório `excels/`
 2. Confirme que são arquivos `.xlsx` (não `.xls`)
-3. Ajuste `EXCEL_PATH` nos scripts se necessário
+3. Ajuste `EXCEL_PATH` em `comum.py` se necessário
 
 ---
 
@@ -646,7 +536,7 @@ cat erros_envio_*.csv
 ### Problema: "Lentidão ao processar"
 
 **Solução:**
-1. Reduza `batch_size` de 500 para 100-200
+1. Reduza `TAMANHO_LOTE` em `comum.py`
 2. Aumente timeout da API
 3. Processe arquivos individualmente
 

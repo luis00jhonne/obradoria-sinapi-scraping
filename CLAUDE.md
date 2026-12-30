@@ -69,7 +69,7 @@ registros (`abrir_log`, `processar` e a função que monta, que é a testada).
   valor. Os scripts extraem o número por regex — preserve isso.
 - **Uma coluna por UF** nas planilhas de preço: cada linha vira até 27 registros.
   Preços nulos ou zerados são descartados de propósito.
-- **Apagar os `log_envio_*.csv` reenvia tudo.** Não duplica mais, mas leva horas:
+- **Apagar os `log_envio_*.csv` reenvia tudo.** Não duplica mais, mas leva cerca de uma hora e meia:
   confirme com o usuário antes.
 - **Volume alto**: 10 meses são cerca de 970 mil preços de insumos e 2,8 milhões de
   composições. Mudança no lote ou no timeout pesa no tempo total.
